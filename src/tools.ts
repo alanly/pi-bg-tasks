@@ -13,6 +13,7 @@ import { exitDescription, formatDuration } from "./alerts.ts";
 
 const BG_NAMESPACE = { name: "bg", description: "Background shell tasks" };
 const DEFAULT_TAIL_BYTES = 8 * 1024;
+const TASK_ID_DESCRIPTION = "Use the ID returned by bg_run (e.g. bg-1), not the task name.";
 
 function textContent(text: string): { type: "text"; text: string }[] {
 	return [{ type: "text", text }];
@@ -61,7 +62,7 @@ export function registerTools(pi: ExtensionAPI, deps: RegisterToolsDeps): void {
 		parameters: Type.Object({
 			command: Type.String({ description: "Shell command to run via bash -c" }),
 			cwd: Type.Optional(Type.String({ description: "Working directory (default: session cwd)" })),
-			name: Type.Optional(Type.String({ description: "Short label for the task" })),
+			name: Type.Optional(Type.String({ description: "Display label only, not the task ID." })),
 			timeoutMs: Type.Optional(Type.Number({ description: "Kill after this long; 0/omitted = no timeout" })),
 			logFile: Type.Optional(
 				Type.String({ description: "Tee full stdout+stderr to this file (tail buffer still kept)" }),
@@ -131,7 +132,7 @@ export function registerTools(pi: ExtensionAPI, deps: RegisterToolsDeps): void {
 			"and the output tail. An abort cancels the wait, not the task.",
 		executionMode: "sequential",
 		parameters: Type.Object({
-			id: Type.String(),
+			id: Type.String({ description: TASK_ID_DESCRIPTION }),
 			timeoutMs: Type.Optional(
 				Type.Number({ description: "Give up waiting after this long (task keeps running)" }),
 			),
@@ -244,7 +245,7 @@ export function registerTools(pi: ExtensionAPI, deps: RegisterToolsDeps): void {
 		description: "Get the state of one background task, or of all tasks. Omit id for all tasks.",
 		executionMode: "sequential",
 		parameters: Type.Object({
-			id: Type.Optional(Type.String({ description: "Specific task; omit = all tasks" })),
+			id: Type.Optional(Type.String({ description: `${TASK_ID_DESCRIPTION} Omit to list all tasks and their IDs.` })),
 		}),
 		outputSchema: BgStatusOutput,
 		execute: async (_toolCallId, params, _signal, _onUpdate, ctx) => {
@@ -305,7 +306,7 @@ export function registerTools(pi: ExtensionAPI, deps: RegisterToolsDeps): void {
 			"Only the last 64 KiB per stream is kept in memory.",
 		executionMode: "sequential",
 		parameters: Type.Object({
-			id: Type.String(),
+			id: Type.String({ description: TASK_ID_DESCRIPTION }),
 			stream: Type.Optional(
 				Type.String({ enum: ["stdout", "stderr", "combined"], description: "Default: combined" }),
 			),
@@ -355,7 +356,7 @@ export function registerTools(pi: ExtensionAPI, deps: RegisterToolsDeps): void {
 			"after 2 seconds when the group ignores SIGTERM.",
 		executionMode: "sequential",
 		parameters: Type.Object({
-			id: Type.String(),
+			id: Type.String({ description: TASK_ID_DESCRIPTION }),
 			signal: Type.Optional(Type.String({ description: "Signal name (default: TERM)" })),
 		}),
 		execute: async (_toolCallId, params, _signal, _onUpdate, ctx) => {

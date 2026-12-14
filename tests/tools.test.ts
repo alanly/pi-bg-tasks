@@ -69,6 +69,19 @@ function fakeRunningTask(over: Partial<BgTask> = {}): BgTask {
 	} as BgTask & { resolveExit: () => void };
 }
 
+describe("task identifiers", () => {
+	it("distinguishes the generated ID from the optional name in every tool schema", () => {
+		const { rawPi } = buildStack();
+		const schemas = Object.fromEntries(
+			rawPi.registerTool.mock.calls.map(([tool]) => [tool.name, tool.parameters.properties]),
+		);
+		expect(schemas.bg_run.name.description).toMatch(/not.*ID/i);
+		for (const tool of ["bg_wait", "bg_status", "bg_output", "bg_stop"]) {
+			expect(schemas[tool].id.description, tool).toMatch(/bg_run.*bg-1.*not.*name/i);
+		}
+	});
+});
+
 describe("bg_run", () => {
 	it("returns immediately with the id and a running status", async () => {
 		const stack = buildStack();
